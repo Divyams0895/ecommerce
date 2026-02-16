@@ -5,6 +5,7 @@ import com.app.ecommerce.dto.ProductResponse;
 import com.app.ecommerce.model.Product;
 import com.app.ecommerce.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,8 +18,8 @@ public class ProductService {
 
     private final ProductRepository productRepository;
 
-    public List<ProductRequest> fetchAllProducts() {
-        return productRepository.findAll().stream()
+    public List<ProductResponse> fetchAllProducts() {
+        return productRepository.findByActiveTrue().stream()
                 .map(this::mapToProductResponse)
                 .collect(Collectors.toList());
     }
@@ -43,13 +44,13 @@ public class ProductService {
                 .map(this::mapToProductResponse);
     }
 
-    public ProductResponse updateProduct(Long id,ProductRequest updateRequestProduct) {
+    public Optional<ProductResponse> updateProduct(Long id,ProductRequest updateRequestProduct) {
         return productRepository.findById(id)
                 .map(existingProduct-> {
                     updateProductFromRequest(existingProduct,updateRequestProduct);
                     Product savedProduct=productRepository.save(existingProduct);
                     return mapToProductResponse(savedProduct);
-                }).orElseThrow(()->new RuntimeException("Product not found: "+id));
+                });
     }
 
     private ProductResponse mapToProductResponse(Product product){
@@ -61,7 +62,23 @@ public class ProductService {
         response.setCategory(product.getCategory());
         response.setStockQuantity(product.getStockQuantity());
         response.setImageUrl(product.getImageUrl());
+        response.setActive(product.getActive());
 
         return response;
+    }
+
+    public boolean deleteProduct(Long id) {
+        return productRepository.findById(id)
+                .map(product-> {
+                    product.setActive(false);
+                    productRepository.save(product);
+                    return true;
+                }).orElse(false);
+    }
+
+    public List<ProductResponse> searchProducts(String keyword) {
+        return productRepository.searchProducts(keyword).stream()
+                .map(this::mapToProductResponse)
+                .collect(Collectors.toList());
     }
 }

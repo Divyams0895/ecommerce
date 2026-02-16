@@ -12,13 +12,13 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("api/products/")
+@RequestMapping("/api/products/")
 public class ProductController {
     private final ProductService productService;
 
     @GetMapping
     public ResponseEntity<List<ProductResponse>> getAllProducts(){
-        return new ResponseEntity<>(productService.fetchAllProducts(), HttpStatus.OK);
+        return ResponseEntity.ok(productService.fetchAllProducts());
     }
 
     @GetMapping("{id}")
@@ -35,10 +35,24 @@ public class ProductController {
     }
 
     @PutMapping("{id}")
-    public ResponseEntity<String> updateProduct(@PathVariable Long id,@RequestBody ProductRequest updateProductRequest){
+    public ResponseEntity<ProductResponse> updateProduct(@PathVariable Long id,
+                                                         @RequestBody ProductRequest updateProductRequest){
         return productService.updateProduct(id,updateProductRequest)
+
                 .map(ResponseEntity::ok)
                 .orElseGet(()->ResponseEntity.notFound().build());
 
+    }
+
+    @DeleteMapping("{id}")
+    public ResponseEntity<Void> deleteProduct(@PathVariable Long id){
+         boolean deleted=productService.deleteProduct(id);
+        return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+
+    @GetMapping("search")
+    public ResponseEntity<List<ProductResponse>> searchProducts(@RequestParam String keyword){
+       return ResponseEntity.ok(productService.searchProducts(keyword));
     }
 }
